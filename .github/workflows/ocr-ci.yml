@@ -1,0 +1,50 @@
+name: "OCR Lambdas CI (Unit Tests)"
+
+on:
+  push:
+    branches: [main, develop, feature/lambdas-ocr]
+    paths:
+      - "shared/**"
+      - "corrigir-transcricao/**"
+      - "formatar-json/**"
+      - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/ocr-*.yml"
+  pull_request:
+    branches: [main, develop, feature/lambdas-ocr]
+    paths:
+      - "shared/**"
+      - "corrigir-transcricao/**"
+      - "formatar-json/**"
+      - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/ocr-*.yml"
+
+jobs:
+  test:
+    name: "Executar Testes Unitarios das Lambdas OCR"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do Repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "package-lock.json"
+
+      - name: Instalar Dependencias de Teste
+        run: npm ci
+
+      - name: Validacao Sintatica dos Modulos JS
+        run: |
+          for f in shared/*.js corrigir-transcricao/src/*.js formatar-json/src/*.js; do
+            node --check "$f"
+          done
+
+      - name: Executar Testes com Node Test Runner
+        run: npm test

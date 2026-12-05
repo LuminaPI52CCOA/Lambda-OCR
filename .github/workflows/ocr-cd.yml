@@ -1,0 +1,83 @@
+name: "OCR Lambdas CD (Deploy to AWS Lambda)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Qual Lambda OCR atualizar"
+        required: true
+        default: "ambas"
+        type: choice
+        options:
+          - "ambas"
+          - "corrigir"
+          - "formatar"
+      environment:
+        description: "Ambiente alvo"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - "dev"
+          - "prod"
+      aws_access_key_id:
+        description: "AWS Access Key ID (opcional se Organization Secret configurado)"
+        required: false
+        type: string
+      aws_secret_access_key:
+        description: "AWS Secret Access Key (opcional se Organization Secret configurado)"
+        required: false
+        type: string
+      aws_session_token:
+        description: "AWS Session Token (opcional se Organization Secret configurado)"
+        required: false
+        type: string
+      aws_region:
+        description: "Regiao AWS"
+        required: true
+        default: "us-east-1"
+        type: string
+
+jobs:
+  deploy:
+    name: "Empacotar e Atualizar Lambdas OCR (${{ inputs.target }} - ${{ inputs.environment }})"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do Repositorio
+        uses: actions/checkout@v4
+
+      - name: Gerar Pacotes ZIP das Lambdas
+        run: |
+          mkdir -p dist
+          if [ "${{ inputs.target }}" = "corrigir" ] || [ "${{ inputs.target }}" = "ambas" ]; then
+            zip -rq dist/corrigir_transcricao.zip corrigir-transcricao/src shared/geminiClient.js
+          fi
+          if [ "${{ inputs.target }}" = "formatar" ] || [ "${{ inputs.target }}" = "ambas" ]; then
+            zip -rq dist/formatar_json.zip formatar-json/src shared/geminiClient.js
+          fi
+
+      - name: Autenticar na AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ inputs.aws_access_key_id || secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ inputs.aws_secret_access_key || secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ inputs.aws_session_token || secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ inputs.aws_region }}
+
+      - name: Atualizar Lambda Formatar JSON
+        if: ${{ inputs.target == 'formatar' || inputs.target == 'ambas' }}
+        run: |
+          FN="lumina-ocr-formatar-json-${{ inputs.environment }}"
+          aws lambda update-function-code \
+            --function-name "$FN" \
+            --zip-file fileb://dist/formatar_json.zip
+          echo "✅ Lambda $FN atualizada com sucesso!"
+
+      - name: Atualizar Lambda Corrigir Transcricao
+        if: ${{ inputs.target == 'corrigir' || inputs.target == 'ambas' }}
+        run: |
+          FN="lumina-ocr-corrigir-transcricao-${{ inputs.environment }}"
+          aws lambda update-function-code \
+            --function-name "$FN" \
+            --zip-file fileb://dist/corrigir_transcricao.zip
+          echo "✅ Lambda $FN atualizada com sucesso!"
