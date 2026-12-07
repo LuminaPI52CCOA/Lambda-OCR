@@ -86,12 +86,12 @@ describe('Lambda 1 (Corrigir Transcrição) - Validações S3 e Prompt', () => {
 });
 
 describe('shared/geminiClient - Fallback de modelos e orçamento', () => {
-  test('Deve fazer fallback de gemini-2.5-flash (503) para gemini-3.5-flash (200)', async () => {
-    const calledUrls = [];
+  test('Deve fazer fallback de gemini-3.5-flash (503) para gemini-3.5-flash-lite (200) com thinkingLevel MINIMAL', async () => {
+    const calledBodies = [];
     const mockFetch = async (url, options) => {
-      calledUrls.push(url);
+      calledBodies.push({ url, body: JSON.parse(options.body) });
       assert.strictEqual(options.headers['x-goog-api-key'], 'key-test');
-      if (url.includes('gemini-2.5-flash:')) {
+      if (url.includes('gemini-3.5-flash:')) {
         return { ok: false, status: 503 };
       }
       return {
@@ -106,20 +106,22 @@ describe('shared/geminiClient - Fallback de modelos e orçamento', () => {
     const result = await generateContent({
       systemInstruction: 'sys',
       parts: [{ text: 'ocr' }],
-      config: { apiKey: 'key-test', models: ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'] },
+      config: { apiKey: 'key-test', models: ['gemini-3.5-flash', 'gemini-3.5-flash-lite'] },
       fetchImpl: mockFetch
     });
 
     assert.strictEqual(result.ok, true);
-    assert.strictEqual(result.modeloUtilizado, 'gemini-3.5-flash');
-    assert.strictEqual(calledUrls.length, 2);
+    assert.strictEqual(result.modeloUtilizado, 'gemini-3.5-flash-lite');
+    assert.strictEqual(calledBodies.length, 2);
+    assert.strictEqual(calledBodies[0].body.generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
+    assert.strictEqual(calledBodies[1].body.generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
   });
 
   test('Deve retornar erro controlado GEMINI_UNAVAILABLE quando todos os modelos falham', async () => {
     const result = await generateContent({
       systemInstruction: 'sys',
       parts: [{ text: 'ocr' }],
-      config: { apiKey: 'key-test', models: ['gemini-2.5-flash', 'gemini-3.5-flash'] },
+      config: { apiKey: 'key-test', models: ['gemini-3.5-flash', 'gemini-3.5-flash-lite'] },
       fetchImpl: async () => ({ ok: false, status: 429 })
     });
 

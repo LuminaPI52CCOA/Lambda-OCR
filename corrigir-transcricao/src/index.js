@@ -122,8 +122,7 @@ function createHandler(deps = {}) {
         systemInstruction,
         parts,
         generationConfig: {
-          temperature: 0.1,
-          thinkingConfig: { thinkingBudget: 0 }
+          temperature: 0.1
         }
       });
       const etapa1Ms = Date.now() - etapa1StartedAt;
