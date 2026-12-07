@@ -55,7 +55,6 @@ function createHandler(deps = {}) {
         generationConfig: {
           temperature: 0.0,
           responseMimeType: 'application/json',
-          thinkingConfig: { thinkingBudget: 0 },
           responseSchema: GEMINI_RESPONSE_SCHEMA
         }
       });

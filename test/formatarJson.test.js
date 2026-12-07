@@ -126,7 +126,6 @@ describe('Lambda 2 (Formatar JSON) - Handler', () => {
     assert.strictEqual(response.correlationId, 'corr-fmt-1');
     assert.strictEqual(capturedGenerationConfig.responseMimeType, 'application/json');
     assert.strictEqual(capturedGenerationConfig.temperature, 0.0);
-    assert.strictEqual(capturedGenerationConfig.thinkingConfig.thinkingBudget, 0);
     assert.deepStrictEqual(capturedGenerationConfig.responseSchema, GEMINI_RESPONSE_SCHEMA);
     assert.strictEqual(response.data.ficha_anamnese.perguntas.q12_pressao_arterial_normal.detalhes, 'Hipertensão controlada');
     assert.strictEqual(logs.length, 1);
